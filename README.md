@@ -1,15 +1,13 @@
 # JSConsole
-JSConsole is a complete rewrite the debug console within <a href="https://developer.chrome.com/docs/devtools" target="_blank" rel="noopener">Chrome DevTools</a> in pure JavaScript. It is mainly used in the following cases:
- - The browser does not have a built-in debug console (ie. Chrome on Android)
- - The built-in console is blocked by the device policy. This happens on most managed Chromebooks.
+JSConsole is a complete rewrite of the debug console within [Chrome DevTools](https://developer.chrome.com/docs/devtools), in pure JavaScript. It allows website developers to access the debug console on mobiles and managed devices that have prevented the use of Chrome DevTools. It is designed to be lightweight (with only a few files and minimal dependencies) for reducing the performance impact when embedded.
 
-There is also a demo version of JSConsole available on the <a href="https://whitespider.dev/" target="_blank" rel="noopener">WhiteSpider website</a>.
+[Demo](https://nettleweb.com/ext/console/)
 
 ## Embed Code
 You can embed JSConsole into your website with the following code:
 ```html
-<embed type="text/plain" width="1024" height="768" src="https://whitespider.dev/ext/console/" />
+<embed type="text/plain" width="1024" height="768" src="https://nettleweb.com/ext/console/" />
 ```
 
 ## License
-All contents within this project are licensed under the GPL-3.0 License. See `LICENSE.md` for more information.
+All code and files within this repository are licensed under the MIT License. You are free to modify or redistribute this project under the terms stated in `LICENSE.md`. 
