@@ -5,7 +5,7 @@ import TerserPlugin from "terser-webpack-plugin";
  * @type {import("webpack").Configuration}
  */
 const config = {
-	name: "WhiteSpider",
+	name: "NettleWeb",
 	mode: "production",
 	entry: "./main.ts",
 	cache: true,
@@ -22,7 +22,7 @@ const config = {
 		path: path.resolve("../out/"),
 		charset: true,
 		filename: "out.js",
-		uniqueName: "WhiteSpider",
+		uniqueName: "NettleWeb",
 		scriptType: "text/javascript",
 		environment: {
 			const: true,
@@ -67,7 +67,8 @@ const config = {
 					comments: false,
 					preamble: "https://nettleweb.com/\n\n\n/*! Copyright (C) 2024 nettleweb.com; All rights reserved. !*/\n\"use strict\";\n",
 					ascii_only: true,
-					semicolons: false,
+					semicolons: true,
+					max_line_len: 500,
 					inline_script: false
 				},
 				compress: {
