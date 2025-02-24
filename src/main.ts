@@ -2,7 +2,6 @@ import * as ace from "ace-code";
 import * as js from "ace-code/src/mode/typescript";
 import Rewriter from "./Rewriter";
 import Module from "./Module";
-import Constants from "./Constants";
 
 "use strict"; debugger; (async ({ window: win, document: doc }: {
 	readonly window: Window;

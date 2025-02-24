@@ -1,5 +1,4 @@
 import { Class, Expression, Function, ModuleDeclaration, Parser, Pattern, Statement, VariableDeclaration } from "acorn";
-import Constants from "./Constants";
 
 function parsePatternNames(list: string[], it: Pattern) {
 	switch (it.type) {
