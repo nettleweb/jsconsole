@@ -1,6 +1,6 @@
 {
 	"compilerOptions": {
-		"lib": ["ES2015", "DOM", "DOM.Iterable"],
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
 		"types": [],
 		"target": "ES2022",
 		"module": "ES6",
@@ -10,7 +10,7 @@
 		"checkJs": false,
 		"sourceMap": false,
 		"alwaysStrict": true,
-		"moduleResolution": "Node",
+		"moduleResolution": "bundler",
 		"strictNullChecks": true,
 		"strictBindCallApply": true,
 		"strictFunctionTypes": true,

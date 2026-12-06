@@ -3,11 +3,15 @@
 	"type": "module",
 	"private": true,
 	"devDependencies": {
-		"ace-code": "^1.39.0",
-		"acorn": "^8.14.0",
-		"ts-loader": "^9.5.2",
-		"webpack": "^5.98.0",
-		"webpack-cli": "^6.0.1"
+		"@nettleweb/core": "^0.4.2",
+		"ace-code": "^1.45.2",
+		"acorn": "^8.19.0",
+		"string-pool-plugin": "^0.2.0",
+		"terser-webpack-plugin": "^5.6.1",
+		"ts-loader": "^9.6.2",
+		"typescript": "^6.0.3",
+		"webpack": "^5.113.0",
+		"webpack-cli": "^7.3.1"
 	},
 	"scripts": {
 		"build": "./scripts/build.sh",
