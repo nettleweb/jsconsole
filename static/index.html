@@ -1,6 +1,5 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<!DOCTYPE html>
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="referrer" content="no-referrer" />
@@ -10,11 +9,31 @@
 		<title>JSConsole</title>
 	</head>
 	<body>
-		<div id="error">Error Message</div>
+		<div id="error"></div>
 		<noscript><div>Error: This page could not function unless JavaScript is supported and enabled in your browser.</div></noscript>
-		<div id="console">
-			<div id="output"></div>
-			<div id="input" contenteditable="plaintext-only"></div>
+		<div id="app">
+			<header id="toolbar">
+				<div class="toolbar-left">
+					<span class="brand-badge">&gt;_</span>
+					<span class="brand-title">JSConsole</span>
+					<span class="brand-hint">Enter run · Shift+Enter newline · /help</span>
+				</div>
+				<div class="toolbar-actions">
+					<button id="btn-clear" class="toolbar-btn" type="button" title="Clear console (/clear)">Clear</button>
+					<button id="btn-help" class="toolbar-btn" type="button" title="Show help (/help)">Help</button>
+					<button id="btn-theme" class="toolbar-btn" type="button" title="Toggle Dark/Light theme">Light</button>
+				</div>
+			</header>
+			<main id="console">
+				<div id="output"></div>
+				<div id="input-row">
+					<span class="prompt-glyph" aria-hidden="true">&#8250;</span>
+					<div id="input-wrap">
+						<pre id="input-highlight" aria-hidden="true"></pre>
+						<textarea id="input" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Enter JavaScript or /help..."></textarea>
+					</div>
+				</div>
+			</main>
 		</div>
 		<script type="text/javascript" src="main.js"></script>
 	</body>
