@@ -1,4 +1,4 @@
-import rewrite, { _module } from "./Rewriter";
+import rewrite, { _module } from "./rewrite";
 import { apply, defineProperty, Function, getOwnPropertyDescriptor, getPrototypeOf, isArray, isArrayBuffer, isArrayBufferView, ownKeys, String, symToString } from "@nettleweb/core/intrinsics";
 
 "use strict"; debugger; (async ({ window: win, document: doc }: {
