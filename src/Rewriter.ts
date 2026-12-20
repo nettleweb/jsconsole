@@ -1,5 +1,7 @@
 import { Class, Expression, Function, ModuleDeclaration, Parser, Pattern, Statement, VariableDeclaration } from "acorn";
 
+export var _module: string = "_$$$module_";
+
 function parsePatternNames(list: string[], it: Pattern) {
 	switch (it.type) {
 		case "Identifier":
@@ -64,7 +66,7 @@ function rewriteGlobalVar(js: string, it: VariableDeclaration): string {
 			bnjs += "void 0;\n";
 	}
 
-	return Constants.module + ".global(" + list.join(",") + ");\n" + bnjs;
+	return _module + ".global(" + list.join(",") + ");\n" + bnjs;
 }
 
 function rewriteCommonVar(js: string, it: VariableDeclaration): string {
@@ -82,12 +84,12 @@ function rewriteExpression(js: string, it: Expression): string {
 	switch (it.type) {
 		case "MetaProperty":
 			if (it.meta.name === "import" && it.property.name === "meta")
-				njs += Constants.module + ".meta";
+				njs += _module + ".meta";
 			else
 				njs += js.slice(it.start, it.end).trim();
 			break;
 		case "ImportExpression":
-			njs += Constants.module + ".import(" + rewriteExpression(js, it.source) + ")";
+			njs += _module + ".import(" + rewriteExpression(js, it.source) + ")";
 			break;
 		default:
 			njs += js.slice(it.start, it.end).trim();
@@ -442,7 +444,7 @@ function rewriteGlobalStatement(js: string, it: Statement): string {
 								bnjs.push(rewritePattern(js, id) + "=" + (init == null ? "void 0" : rewriteExpression(js, init)));
 							}
 
-							njs += Constants.module + ".global(" + list.join(",") + ");\nfor(" + bnjs.join(",") + ";";
+							njs += _module + ".global(" + list.join(",") + ");\nfor(" + bnjs.join(",") + ";";
 						} else njs += "for(" + rewriteCommonVar(js, arg) + ";";
 					} else njs += "for(" + rewriteExpression(js, arg) + ";";
 				} else njs += "for(;";
@@ -477,7 +479,7 @@ function rewriteGlobalStatement(js: string, it: Statement): string {
 							bnjs.push(rewritePattern(js, id) + "=" + (init == null ? "void 0" : rewriteExpression(js, init)));
 						}
 
-						njs += Constants.module + ".global(" + list.join(",") + ");\nfor(" + bnjs.join(",");
+						njs += _module + ".global(" + list.join(",") + ");\nfor(" + bnjs.join(",");
 					} else njs += "for(" + rewriteCommonVar(js, arg);
 				} else njs += "for(" + rewritePattern(js, arg);
 			}
@@ -497,7 +499,7 @@ function rewriteGlobalStatement(js: string, it: Statement): string {
 							bnjs.push(rewritePattern(js, id) + "=" + (init == null ? "void 0" : rewriteExpression(js, init)));
 						}
 
-						njs += Constants.module + ".global(" + list.join(",") + ");\n" + (it.await ? "for await(" : "for(") + bnjs.join(",");
+						njs += _module + ".global(" + list.join(",") + ");\n" + (it.await ? "for await(" : "for(") + bnjs.join(",");
 					} else njs += (it.await ? "for await(" : "for(") + rewriteCommonVar(js, arg);
 				} else njs += (it.await ? "for await(" : "for(") + rewritePattern(js, arg);
 			}
@@ -585,12 +587,12 @@ function rewriteTopLevelStatement(js: string, it: Statement | ModuleDeclaration)
 						bnjs += "void 0;\n";
 				}
 
-				return Constants.module + ".scope(" + list.join(",") + ");\n" + bnjs;
+				return _module + ".scope(" + list.join(",") + ");\n" + bnjs;
 			}
 			return rewriteGlobalVar(js, it);
 		case "ClassDeclaration":
 			const n = it.id.name;
-			return Constants.module + ".scope(\"" + n + "\");\n" + n + "=" + rewriteClass(js, it);
+			return _module + ".scope(\"" + n + "\");\n" + n + "=" + rewriteClass(js, it);
 		case "ImportDeclaration":
 		case "ExportAllDeclaration":
 		case "ExportNamedDeclaration":
@@ -601,37 +603,32 @@ function rewriteTopLevelStatement(js: string, it: Statement | ModuleDeclaration)
 	}
 }
 
-const Rewriter: { readonly rewrite: (js: string) => string; } = {
-	rewrite: (js: string) => {
-		const body = Parser.parse(js, {
-			ranges: true,
-			locations: false,
-			sourceType: "script",
-			ecmaVersion: 2022,
-			allowHashBang: true,
-			allowReserved: false,
-			checkPrivateFields: true,
-			allowAwaitOutsideFunction: true,
-			allowReturnOutsideFunction: true
-		}).body;
+export default function rewrite(js: string): string {
+	const body = Parser.parse(js, {
+		ranges: true,
+		locations: false,
+		sourceType: "script",
+		ecmaVersion: 2022,
+		allowHashBang: true,
+		allowReserved: false,
+		checkPrivateFields: true,
+		allowAwaitOutsideFunction: true,
+		allowReturnOutsideFunction: true
+	}).body;
 
-		const last = body.pop();
-		if (last == null)
-			return ""; // empty script
+	const last = body.pop();
+	if (last == null)
+		return ""; // empty script
 
-		let njs: string = "";
+	let njs: string = "";
 
-		for (const it of body)
-			njs += rewriteTopLevelStatement(js, it);
+	for (const it of body)
+		njs += rewriteTopLevelStatement(js, it);
 
-		if (last.type === "ExpressionStatement")
-			njs += "return " + rewriteExpression(js, last.expression) + ";\n";
-		else
-			njs += rewriteTopLevelStatement(js, last);
+	if (last.type === "ExpressionStatement")
+		njs += "return " + rewriteExpression(js, last.expression) + ";\n";
+	else
+		njs += rewriteTopLevelStatement(js, last);
 
-		return njs;
-	}
-};
-
-Object.setPrototypeOf(Rewriter, null);
-export default Object.freeze(Rewriter);
+	return njs;
+}

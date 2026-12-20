@@ -1,7 +1,5 @@
-import * as ace from "ace-code";
-import * as js from "ace-code/src/mode/typescript";
-import Rewriter from "./Rewriter";
-import Module from "./Module";
+import rewrite, { _module } from "./Rewriter";
+import { apply, defineProperty, Function, getOwnPropertyDescriptor, getPrototypeOf, isArray, isArrayBuffer, isArrayBufferView, ownKeys, String, symToString } from "@nettleweb/core/intrinsics";
 
 "use strict"; debugger; (async ({ window: win, document: doc }: {
 	readonly window: Window;
@@ -14,150 +12,92 @@ import Module from "./Module";
 		return elem;
 	}
 
-	function q(q: string): HTMLElement {
-		const elem = doc.querySelector(q);
-		if (elem instanceof HTMLElement)
-			return elem;
-		throw new Error("Failed to query selector: " + q);
-	}
-
 	if (doc.readyState !== "complete") {
 		await new Promise<void>((resolve) => {
 			const callback = () => {
 				if (doc.readyState === "complete") {
 					doc.removeEventListener("readystatechange", callback);
-					setTimeout(resolve, 50, null);
+					setTimeout(resolve, 100, null);
 				}
 			};
 			doc.addEventListener("readystatechange", callback, { passive: true });
 		});
 	}
 
-	win.stop();
 	win.focus();
 
-	// cache built-in objects to avoid error after being modified by the executed code
-	const { Reflect, DataView, Function, Object, String, Error } = win;
-
-	const isArray = Array.isArray.bind(Array);
-	const isArrayBufferView = ArrayBuffer.isView.bind(ArrayBuffer);
-
-	const toStringTag = Symbol.toStringTag;
-
-	// freeze the reflect object to avoid errors
-	Object.freeze(Object.setPrototypeOf(Reflect, null));
-
-	win.addEventListener("error", (e) => {
-		e.preventDefault();
-		e.stopPropagation();
-
-		const msg = "Unhandled error at " + (e.filename || "unknown source") + " " + (e.lineno || "X") + ":" + (e.colno || "X") + "\n\n Message: " + String(e.error);
-
-		console.error(msg);
+	win.onerror = (_, file, line, col, err) => {
+		const msg = "Unhandled error at " + (file || "unknown source") + " " + (line || "X") + ":" + (col || "X") + "\n\n Message: " + String(err);
+		console.error(msg, err);
 		errElem.textContent = msg;
 		errElem.style.display = "block";
-	});
-	win.addEventListener("unhandledrejection", (e) => {
-		e.preventDefault();
-		e.stopPropagation();
+	};
 
-		console.error("Unhandled rejection: ", e.reason);
-	});
-
-	const history: string[] = [];
-	const errElem = $("error");
+	const input = $("input");
 	const output = $("output");
-	const mode = new js.Mode();
+	const errElem = $("error");
+	const history: string[] = [];
+
 	let current: number = 0;
 
-	const input = ace.edit(q("#input>div"), {
-		tabSize: 4,
-		minLines: 1,
-		maxLines: 99,
-		fontSize: 16,
-		fontFamily: "Ubuntu Mono",
-		showGutter: false,
-		cursorStyle: "ace",
-		newLineMode: "unix",
-		animatedScroll: false,
-		enableAutoIndent: true,
-		indentedSoftWrap: true,
-		highlightActiveLine: false,
-		wrapBehavioursEnabled: true,
-		autoScrollEditorIntoView: true
-	});
+	input.onkeydown = (e) => {
+		switch (e.key) {
+			case "ArrowUp":
+				e.preventDefault();
+				e.stopPropagation();
 
-	input.focus();
-	input.resize(true);
-	input.session.setMode(mode);
-	input.session.setUseWrapMode(true);
+				if (current > 0)
+					input.textContent = history[--current];
 
-	input.commands.addCommand({
-		exec: () => {
-			const { row, column } = input.getCursorPosition();
-			if (row === 0) {
-				if (current > 0) {
-					input.moveCursorTo(0, 0);
-					input.setValue(history[--current], -1);
+				break;
+			case "ArrowDown":
+				e.preventDefault();
+				e.stopPropagation();
+
+				if (current < history.length - 1)
+					input.textContent = history[++current];
+
+				break;
+			case "Enter":
+				const cmd = input.textContent.trim();
+				if (cmd.length > 0) {
+					e.preventDefault();
+					e.stopPropagation();
+
+					history.push(cmd);
+					current = history.length;
+
+					input.blur();
+					input.removeAttribute("contenteditable");
+
+					runCmd(cmd).then(() => {
+						input.textContent = "";
+						input.setAttribute("contenteditable", "plaintext-only");
+						input.focus({ focusVisible: false, preventScroll: true });
+					});
 				}
-			} else input.moveCursorTo(row - 1, column);
-		},
-		name: "1",
-		bindKey: "Up",
-		readOnly: false
-	});
-	input.commands.addCommand({
-		exec: () => {
-			const { row, column } = input.getCursorPosition();
-			if (row === input.getLastVisibleRow()) {
-				if (current < history.length) {
-					input.moveCursorTo(0, 0);
-					input.setValue(history[++current] || "", -1);
-				}
-			} else input.moveCursorTo(row + 1, column);
-		},
-		name: "2",
-		bindKey: "Down",
-		readOnly: false
-	});
-	input.commands.addCommand({
-		exec: () => {
-			const value = input.getValue().trim();
-			if (value.length > 0) {
-				history.push(value);
-				current = history.length;
+			default:
+				break;
+		}
 
-				input.blur();
-				input.setValue("", -1);
-				input.setReadOnly(true);
+	};
 
-				runCmd(value).then(() => {
-					input.setReadOnly(false);
-					input.focus();
-				});
-			}
-		},
-		name: "3",
-		bindKey: "Enter",
-		readOnly: false
-	});
-
-	const scope = Object.create(null);
-	const module = new Module();
+	const scope = { __proto__: null } as any;
+	const module = { __proto__: null } as any;
 	const scopeId = "scope_" + Date.now().toString(36);
 	const DUMMY_STRING = "&quot;<span style=\"color:#808080\">...</span>&quot;";
 	const DUMMY_FUNCTION = "<span style=\"color:#000080\">function</span> (<span style=\"color:#808080\">...</span>) { <span style=\"color:#808080\">...</span> }";
 
-	Object.defineProperty(module, "global", {
+	defineProperty(module, "global", {
 		value: (...args: string[]) => {
 			for (const k of args)
-				win[k] = void 0;
+				(win as any)[k] = void 0;
 		},
 		writable: false,
 		enumerable: false,
 		configurable: false
 	});
-	Object.defineProperty(module, "scope", {
+	defineProperty(module, "scope", {
 		value: (...args: string[]) => {
 			for (const k of args)
 				scope[k] = void 0;
@@ -166,15 +106,6 @@ import Module from "./Module";
 		enumerable: false,
 		configurable: false
 	});
-
-	function isArrayBuffer(obj: any): obj is ArrayBuffer {
-		try {
-			new DataView(obj, 0, 0);
-			return true;
-		} catch (err) {
-			return false;
-		}
-	}
 
 	function escapeString(str: string): string {
 		return str.replace(/[\"\'\\(\x00-\x1F)(\x7f-\x9f)(\ud800-\udfff)]/g, (ch) => {
@@ -203,7 +134,7 @@ import Module from "./Module";
 
 	function getClassName(obj: any): string | null {
 		try {
-			const name = obj[toStringTag];
+			const name = obj[symToString];
 			if (typeof name === "string")
 				return name;
 
@@ -243,29 +174,13 @@ import Module from "./Module";
 
 	function printCmd(cmd: string) {
 		const elem = doc.createElement("div");
+		elem.textContent = cmd;
 		output.appendChild(elem);
 		elem.scrollIntoView({
 			block: "nearest",
 			inline: "nearest",
 			behavior: "instant"
 		});
-
-		ace.edit(elem, {
-			value: cmd,
-			tabSize: 4,
-			minLines: 1,
-			maxLines: 99,
-			readOnly: true,
-			fontSize: 14,
-			fontFamily: "Ubuntu Mono",
-			showGutter: false,
-			cursorStyle: "ace",
-			newLineMode: "unix",
-			animatedScroll: false,
-			indentedSoftWrap: true,
-			highlightActiveLine: false,
-			wrapBehavioursEnabled: true
-		}).session.setMode(mode);
 	}
 
 	function printString(value: string, parent?: HTMLElement | nul) {
@@ -388,7 +303,7 @@ import Module from "./Module";
 					print(name.length > 0 ? name + " {\n" : "{\n", void 0, text);
 
 					{
-						const proto = Reflect.getPrototypeOf(value);
+						const proto = getPrototypeOf(value);
 						if (proto != null) {
 							print("\t#prototype: ", void 0, text);
 							printObject(proto, text);
@@ -396,10 +311,10 @@ import Module from "./Module";
 						}
 					}
 
-					for (const key of Reflect.ownKeys(value)) {
+					for (const key of ownKeys(value)) {
 						print("\t", void 0, text);
 
-						const desc = Reflect.getOwnPropertyDescriptor(value, key);
+						const desc = getOwnPropertyDescriptor(value, key);
 						if (desc != null) { // keep null check to avoid rare case errors
 							if ("value" in desc) {
 								if (!(desc.writable ?? true))
@@ -561,7 +476,7 @@ import Module from "./Module";
 		}
 
 		try {
-			cmd = "\"use strict\";\n" + Rewriter.rewrite(";" + cmd);
+			cmd = "\"use strict\";\n" + rewrite(";" + cmd);
 		} catch (err) {
 			println(String(err), "#ff0000");
 			printhr();
@@ -571,7 +486,7 @@ import Module from "./Module";
 		let value: any;
 
 		try {
-			value = await Reflect.apply(new Function("arguments", "self", "window", "globalThis", scopeId, Constants.module, "with(" + scopeId + "){return(async()=>{\"use strict\";\n" + cmd + "\n;\n})();}"), win, [void 0, win, win, win, scope, module]);
+			value = await apply(Function("arguments", "self", "window", "globalThis", scopeId, _module, "with(" + scopeId + "){return(async()=>{\"use strict\";\n" + cmd + "\n;\n})();}"), win, [void 0, win, win, win, scope, module]);
 		} catch (err) {
 			println("Uncaught " + err, "#ff0000");
 			printhr();
